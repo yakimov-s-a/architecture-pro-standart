@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Context>
+
+title Standart Online Deposits Context Diagram
+
+Person(callCenterManager, "Call Center Manager", "A specialist answering client calls")
+Person(depositManager, "Deposit Manager", "A specialist who calculates and updates deposit rates")
+System(abs, "ABS", "System managing deposits")
+System(callCenterSystem, "Call Center System", "System which runs the call center")
+System(depositRatesPublisher, "Deposit Rates Publisher", "System which publishes current deposit rates as files")
+SystemQueue(messagingSystem, "Messaging System", "Streams messages")
+Person_Ext(partnerCallCenterManager, "Partner Call Center Manager", "A partner specialist answering client calls")
+System_Ext(partnerCallCenterSystem, "Partner Call Center System", "System which runs the partner call center")
+
+Rel(abs, messagingSystem, "Produces current deposit rates")
+Rel(depositRatesPublisher, messagingSystem, "Consumes information about current deposit rates")
+
+Rel(callCenterManager, callCenterSystem, "Gets information about current deposit rates")
+Rel(callCenterSystem, messagingSystem, "Consumes information about current deposit rates")
+
+Rel(partnerCallCenterManager, partnerCallCenterSystem, "Gets information about current deposit rates")
+Rel(partnerCallCenterSystem, depositRatesPublisher, "Downloads information about current deposit rates")
+
+Rel(depositManager, abs, "Updates current deposit rates")
+@enduml

@@ -1,0 +1,54 @@
+@startuml
+!include <C4/C4_Component>
+
+title Standart Online Loans Container Diagram
+
+Person(client, "Client", "A client of the Standart Bank")
+Person(creditManager, "Credit Manager", "A specialist who manages loans and related data")
+Person(branchManager, "Branch Manager", "A specialist who serves clients at bank branch")
+System(site, "Site", "Website with loans management")
+System_Boundary(internetBank, "Internet Bank", "", "", "Internet system of the bank") {
+    Container(internetBankApiGateway, "API Gateway", "Kong", "Serves as a single access point")
+    Container(internetBankMonolith, "Monolith", "ASP.NET MVC 4.5, MS SQL", "Processes payments and manages debit accounts\n(with own database)")
+    Container(internetBankLoans, "Loans", "Java / Spring, PostgreSQL", "Processes requests related to loans\n(with own database)")
+}
+System_Boundary(abs, "ABS", "", "", "System managing clients, payments, and loans") {
+    Container(absMonolith, "Monolith", "", "Manages all bank data")
+    ContainerDb(absMonolithDatabase, "Monolith Database", "Oracle", "Stores all bank data")
+}
+System_Boundary(loanPipeline, "Loan Pipeline", "", "", "System for loan application processing") {
+    Container(loanPipelineService, "Loan Pipeline Service", "Camunda, Oracle", "Processes loan applications\n(with own database)")
+}
+System(creditScoringSystem, "Credit Scoring System", "Credit scoring system")
+System(smsGateway, "SMS Gateway", "Gateway for sending messages to a telecom operator")
+System_Boundary(messagingSystem, "Messaging System", "", "", "Streams messages") {
+    ContainerQueue(messageQueue, "Message Queue", "Apache Kafka", "Streams deposit rates, deposit opening requests, and notifications to clients")
+}
+System_Ext(telecomOperator, "Telecom Operator", "External telecom operator")
+System_Ext(creditScoringAgency, "Credit Scoring Agency", "External credit scoring system")
+
+Rel(client, site, "Receives loan options and applies for loans", "HTTPS")
+Rel(client, internetBankApiGateway, "Receives loan options, pre-approved loans, and applies for loans", "HTTPS")
+
+Rel(site, messageQueue, "Consumes loan options and produces loan applications", "TLS")
+
+Rel(internetBankApiGateway, internetBankMonolith, "Authenticates users, processes payments, manages debit accounts", "HTTPS")
+Rel(internetBankApiGateway, internetBankLoans, "Processes requests related to loans", "HTTPS")
+
+Rel(internetBankMonolith, absMonolithDatabase, "Processes payments and manages debit accounts", "TLS")
+Rel(internetBankLoans, messageQueue, "Consumes loan options and scoring results, and produces loan applications", "TLS")
+
+Rel_R(absMonolith, absMonolithDatabase, "Reads/writes bank data", "TLS")
+Rel(absMonolith, messageQueue, "Produces loan options, client data change events, and notifications to clients, and consumes loan applications", "TLS")
+
+Rel(creditManager, loanPipelineService, "Processes loan applications", "TLS")
+Rel(loanPipelineService, messageQueue, "Consumes loan applications and client data change events, and produces scoring results", "TLS")
+Rel(loanPipelineService, creditScoringSystem, "Calculates clients credit scores", "TLS")
+Rel(creditScoringSystem, absMonolith, "Gets client data for scoring", "TLS")
+Rel(creditScoringSystem, creditScoringAgency, "Gets external client data for scoring", "HTTPS")
+
+Rel_R(branchManager, absMonolith, "Registers loan applications")
+
+Rel_U(smsGateway, messageQueue, "Consumes notifications to clients", "TLS")
+Rel(smsGateway, telecomOperator, "Sends SMS to clients", "TLS")
+@enduml

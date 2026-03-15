@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Container>
+
+title Standart Online Deposits Container Diagram
+
+Person(callCenterManager, "Call Center Manager", "A specialist answering client calls")
+Person(depositManager, "Deposit Manager", "A specialist who calculates and updates deposit rates")
+System(abs, "ABS", "System managing deposits")
+System(callCenterSystem, "Call Center System", "System which runs the call center")
+System_Boundary(depositRatesPublisher, "Deposit Rates Publisher", "", "", "System which publishes current deposit rates as files") {
+    Container(depositRatesPublisherProcessor, "Processor", "Java", "Publishes current deposit rates as files")
+    Container(depositRatesPublisherSftpServer, "SFTP Server", "", "Serves deposit rate files")
+}
+SystemQueue(messagingSystem, "Messaging System", "Streams messages")
+Person_Ext(partnerCallCenterManager, "Partner Call Center Manager", "A partner specialist answering client calls")
+System_Ext(partnerCallCenterSystem, "Partner Call Center System", "System which runs the partner call center")
+
+Rel(abs, messagingSystem, "Produces current deposit rates", "TLS")
+
+Rel(depositRatesPublisherProcessor, messagingSystem, "Consumes information about current deposit rates", "TLS")
+Rel(depositRatesPublisherProcessor, depositRatesPublisherSftpServer, "Uploads deposit rates file", "SSH")
+
+Rel(callCenterManager, callCenterSystem, "Gets information about current deposit rates", "HTTPS")
+Rel(callCenterSystem, messagingSystem, "Consumes information about current deposit rates", "TLS")
+
+Rel(partnerCallCenterManager, partnerCallCenterSystem, "Gets information about current deposit rates", "HTTPS")
+Rel(partnerCallCenterSystem, depositRatesPublisherSftpServer, "Downloads information about current deposit rates", "SSH")
+
+Rel(depositManager, abs, "Updates current deposit rates", "TLS")
+@enduml
