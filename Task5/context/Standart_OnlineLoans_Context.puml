@@ -1,0 +1,39 @@
+@startuml
+!include <C4/C4_Context>
+
+title Standart Online Loans Context Diagram
+
+Person(client, "Client", "A client of the Standart Bank")
+Person(creditManager, "Credit Manager", "A specialist who manages loans and related data")
+Person(branchManager, "Branch Manager", "A specialist who serves clients at bank branch")
+System(site, "Site", "Website with loans management")
+System(internetBank, "Internet Bank", "Internet system of the bank")
+System(abs, "ABS", "System managing clients, payments, and loans")
+System(loanPipeline, "Loan Pipeline", "System for loan application processing")
+System(creditScoringSystem, "Credit Scoring System", "Credit scoring system")
+System(smsGateway, "SMS Gateway", "Gateway for sending messages to a telecom operator")
+SystemQueue(messagingSystem, "Messaging System", "Streams messages")
+System_Ext(telecomOperator, "Telecom Operator", "External telecom operator")
+System_Ext(creditScoringAgency, "Credit Scoring Agency", "External credit scoring system")
+
+Rel(client, site, "Receives loan options and applies for loans")
+Rel(client, internetBank, "Receives loan options, pre-approved loans, and applies for loans")
+
+Rel(site, messagingSystem, "Consumes loan options and produces loan applications")
+
+Rel(internetBank, abs, "Processes payments and manages debit accounts")
+Rel(internetBank, messagingSystem, "Consumes loan options and scoring results, and produces loan applications")
+
+Rel(abs, messagingSystem, "Produces loan options, client data change events, and notifications to clients, and consumes loan applications")
+
+Rel(creditManager, loanPipeline, "Processes loan applications")
+Rel(loanPipeline, messagingSystem, "Consumes loan applications and client data change events, and produces scoring results")
+Rel(loanPipeline, creditScoringSystem, "Calculates clients credit scores")
+Rel(creditScoringSystem, abs, "Gets client data for scoring")
+Rel(creditScoringSystem, creditScoringAgency, "Gets external client data for scoring")
+
+Rel(branchManager, abs, "Registers loan applications")
+
+Rel_U(smsGateway, messagingSystem, "Consumes notifications to clients")
+Rel(smsGateway, telecomOperator, "Sends SMS to clients")
+@enduml

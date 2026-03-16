@@ -1,0 +1,52 @@
+@startuml
+!include <C4/C4_Container>
+
+title Standart Online Deposits Container Diagram
+
+Person(client, "Client", "A client of the Standart Bank")
+Person(callCenterManager, "Call Center Manager", "A specialist who calls clients")
+Person(depositManager, "Deposit Manager", "A specialist who manages deposits and related data")
+Person(creditManager, "Credit Manager", "A specialist who manages loans and related data")
+Person(branchManager, "Branch Manager", "A specialist who serves clients at bank branch")
+System(site, "Site", "Website with marketing information and deposit opening function")
+System_Boundary(internetBank, "Internet Bank", "", "", "Internet system of the bank") {
+    Container(internetBankApiGateway, "API Gateway", "Kong", "Serves as a single access point")
+    Container(internetBankMonolith, "Monolith", "ASP.NET MVC 4.5, MS SQL", "Processes payments and manages debit accounts\n(with own database)")
+    Container(internetBankDeposits, "Deposits", "Java / Spring, PostgreSQL", "Processes requests related to deposits\n(with own database)")
+}
+System_Boundary(abs, "ABS", "", "", "System managing clients, payments, deposits and loans") {
+    Container(absMonolith, "Monolith", "", "Manages all bank data")
+    ContainerDb(absMonolithDatabase, "Monolith Database", "Oracle", "Stores all bank data")
+}
+System(callCenterSystem, "Call Center System", "System which runs the call center")
+System(smsGateway, "SMS Gateway", "Gateway for sending messages to a telecom operator")
+System_Boundary(messagingSystem, "Messaging System", "", "", "Streams messages") {
+    ContainerQueue(messageQueue, "Message Queue", "Apache Kafka", "Streams deposit rates, deposit opening requests, and notifications to clients")
+}
+System_Ext(telecomOperator, "Telecom Operator", "External telecom operator")
+
+Rel(client, site, "Receives current deposit rates and opens deposits", "HTTPS")
+Rel(client, internetBankApiGateway, "Receives current and personalized deposit rates and opens deposits", "HTTPS")
+
+Rel(site, messageQueue, "Consumes current deposit rates and produces deposit opening requests", "TLS")
+
+Rel(internetBankApiGateway, internetBankMonolith, "Authenticates users, processes payments, manages debit accounts", "HTTPS")
+Rel(internetBankApiGateway, internetBankDeposits, "Processes requests related to deposits", "HTTPS")
+
+Rel(internetBankMonolith, absMonolithDatabase, "Processes payments and manages debit accounts", "TLS")
+Rel(internetBankDeposits, messageQueue, "Consumes current and personalized deposit rates and produces deposit opening requests", "TLS")
+
+Rel_R(absMonolith, absMonolithDatabase, "Reads/writes bank data", "TLS")
+Rel(absMonolith, messageQueue, "Produces deposit rates and notifications to clients, and consumes deposit opening requests", "TLS")
+
+Rel(callCenterManager, callCenterSystem, "Processes deposit opening requests from the site", "HTTPS")
+Rel(callCenterSystem, absMonolith, "Gets deposit opening requests from the site", "TLS")
+
+Rel(depositManager, absMonolith, "Updates current and personalized deposit rates, and processes deposit opening requests", "TLS")
+Rel(creditManager, absMonolith, "Participates in personalized deposit rates calculation", "TLS")
+
+Rel(branchManager, absMonolith, "Registers deposit opening requests")
+
+Rel_U(smsGateway, messageQueue, "Consumes notifications to clients", "TLS")
+Rel(smsGateway, telecomOperator, "Sends SMS to clients", "TLS")
+@enduml

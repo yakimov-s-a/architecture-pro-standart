@@ -1,0 +1,39 @@
+@startuml
+!include <C4/C4_Context>
+
+title Standart Online Deposits Context Diagram
+
+Person(client, "Client", "A client of the Standart Bank")
+Person(callCenterManager, "Call Center Manager", "A specialist who calls clients")
+Person(depositManager, "Deposit Manager", "A specialist who manages deposits and related data")
+Person(creditManager, "Credit Manager", "A specialist who manages loans and related data")
+Person(branchManager, "Branch Manager", "A specialist who serves clients at bank branch")
+System(site, "Site", "Website with marketing information and deposit opening function")
+System(internetBank, "Internet Bank", "Internet system of the bank")
+System(abs, "ABS", "System managing clients, payments, deposits and loans")
+System(callCenterSystem, "Call Center System", "System which runs the call center")
+System(smsGateway, "SMS Gateway", "Gateway for sending messages to a telecom operator")
+SystemQueue(messagingSystem, "Messaging System", "Streams messages")
+System_Ext(telecomOperator, "Telecom Operator", "External telecom operator")
+
+Rel(client, site, "Receives current deposit rates and opens deposits")
+Rel(client, internetBank, "Receives current and personalized deposit rates and opens deposits")
+
+Rel(site, messagingSystem, "Consumes current deposit rates and produces deposit opening requests")
+
+Rel(internetBank, abs, "Processes payments and manages debit accounts")
+Rel(internetBank, messagingSystem, "Consumes current and personalized deposit rates and produces deposit opening requests")
+
+Rel(abs, messagingSystem, "Produces deposit rates and notifications to clients, and consumes deposit opening requests")
+
+Rel(callCenterManager, callCenterSystem, "Processes deposit opening requests from the site")
+Rel(callCenterSystem, abs, "Gets deposit opening requests from the site")
+
+Rel(depositManager, abs, "Updates current and personalized deposit rates, and processes deposit opening requests")
+Rel(creditManager, abs, "Participates in personalized deposit rates calculation")
+
+Rel(branchManager, abs, "Registers deposit opening requests")
+
+Rel_U(smsGateway, messagingSystem, "Consumes notifications to clients")
+Rel(smsGateway, telecomOperator, "Sends SMS to clients")
+@enduml
